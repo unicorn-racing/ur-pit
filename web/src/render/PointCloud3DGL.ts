@@ -1,3 +1,4 @@
+import { pixelRatio } from './hidpi';
 import type { TelemetryRun } from '../protocol/store';
 
 export interface Camera3D {
@@ -161,9 +162,9 @@ export class PointCloud3DGL {
     const gl = this.ensureInit(canvas);
     if (!gl || !this.prog) return;
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const w = Math.max(1, canvas.clientWidth);
     const h = Math.max(1, canvas.clientHeight);
+    const dpr = pixelRatio(w, h);
     if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);

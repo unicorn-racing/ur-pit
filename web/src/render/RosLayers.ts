@@ -1,3 +1,4 @@
+import { font } from './hidpi';
 // ROS display layers on the 2D map (RViz-style): any Path, Pose, Odometry, LaserScan, Marker(Array), Point or
 // Polygon topic, moved into the map frame with the TF tree received in the browser (/tf, /tf_static).
 
@@ -176,7 +177,7 @@ function drawMarker(ctx: CanvasRenderingContext2D, X: To, Y: To, s: number, m: R
       break;
     }
     case 9: // TEXT_VIEW_FACING
-      ctx.font = `${Math.max(10, Math.min(28, (sc?.z || 0.3) * s))}px monospace`;
+      ctx.font = font(`${Math.max(10, Math.min(28, (sc?.z || 0.3) * s))}px`);
       ctx.fillText(String(m.text ?? ''), X(T.x), Y(T.y));
       break;
     case 11: { // TRIANGLE_LIST
@@ -292,7 +293,7 @@ export function drawLayer(ctx: CanvasRenderingContext2D, X: To, Y: To, s: number
 
 /** Every TF frame as small x (red) / y (green) axes with its name. */
 export function drawTfAxes(ctx: CanvasRenderingContext2D, X: To, Y: To, tf: TfBuffer) {
-  ctx.font = '10px monospace';
+  ctx.font = font('10px');
   // Frames at the same place (identity transforms) share one label.
   const labels = new Map<string, { x: number; y: number; names: string[] }>();
   for (const f of tf.frames()) {

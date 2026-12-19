@@ -1,3 +1,4 @@
+import { font } from '../render/hidpi';
 import { drawLayer, drawTfAxes, layerHz, SUPPORTED_TYPES, TfBuffer, type RosLayer } from '../render/RosLayers';
 import { useEffect, useRef, useState } from 'react';
 import { PlotsPanel } from '../components/PlotsPanel';
@@ -121,7 +122,7 @@ export function RaceView(props: RaceViewProps) {
       ctx.beginPath();
       wps.forEach(([x, y], i) => (i ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y))));
       ctx.stroke();
-      ctx.font = '11px monospace';
+      ctx.font = font('11px');
       wps.forEach(([x, y], i) => { ctx.beginPath(); ctx.arc(X(x), Y(y), 4, 0, Math.PI * 2); ctx.fill(); ctx.fillText(String(i + 1), X(x) + 5, Y(y) - 5); });
     }
     if (measure.length) {
@@ -136,7 +137,7 @@ export function RaceView(props: RaceViewProps) {
       measure.forEach(([x, y]) => { ctx.beginPath(); ctx.arc(X(x), Y(y), 4, 0, Math.PI * 2); ctx.fill(); });
       if (measure.length === 2) {
         const [[x0, y0], [x1, y1]] = measure;
-        ctx.font = '12px monospace';
+        ctx.font = font('12px');
         ctx.fillText(`${Math.hypot(x1 - x0, y1 - y0).toFixed(2)} m · ${((Math.atan2(y1 - y0, x1 - x0) * 180) / Math.PI).toFixed(1)}°`, X((x0 + x1) / 2) + 6, Y((y0 + y1) / 2) - 6);
       }
     }

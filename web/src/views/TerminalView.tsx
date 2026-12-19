@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import '@xterm/xterm/css/xterm.css';
+import { MONO } from '../render/hidpi';
 
 /** A shell on the car (the board's /api/term): HTTPS only, after login, one at a time. */
 export function TerminalView(props: { token: string; enabled: boolean }) {
@@ -12,11 +13,13 @@ export function TerminalView(props: { token: string; enabled: boolean }) {
 
   useEffect(() => {
     if (!props.enabled || !https || !props.token || !host.current) return;
-    const term = new Terminal({ fontSize: 13, cursorBlink: true, theme: { background: '#050b1e' } });
+    const term = new Terminal({ fontFamily: MONO, fontSize: 13, cursorBlink: true, theme: { background: '#050b1e' } });
     const fit = new FitAddon();
     term.loadAddon(fit);
     term.open(host.current);
     fit.fit();
+    // Re-measure the cell size once the bundled font is in.
+    document.fonts.load(`13px ${MONO}`).then(() => { try { term.options.fontFamily = MONO; fit.fit(); } catch { /* disposed */ } }, () => {});
     const ws = new WebSocket(`wss://${window.location.host}/api/term`);
     ws.binaryType = 'arraybuffer';
     const enc = new TextEncoder();

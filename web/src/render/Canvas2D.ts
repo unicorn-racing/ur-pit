@@ -1,5 +1,6 @@
 import type { TelemetryRun } from '../protocol/store';
 import type { CarState, MapImage, OverlayFrame } from '../protocol/types';
+import { fitCanvas, font, snap } from './hidpi';
 
 export interface LayerVisibility {
   map: boolean;
@@ -103,18 +104,9 @@ export class RaceCanvas2D {
   private mapCache: MapCache | null = null;
 
   draw(canvas: HTMLCanvasElement, opts: Canvas2DOptions): void {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const w = canvas.clientWidth;
-    const h = canvas.clientHeight;
-    if (w === 0 || h === 0) return;
-    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
-      canvas.width = Math.round(w * dpr);
-      canvas.height = Math.round(h * dpr);
-    }
-
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const fit = fitCanvas(canvas);
+    if (!fit) return;
+    const { ctx, w, h, dpr } = fit;
     ctx.fillStyle = '#060911';
     ctx.fillRect(0, 0, w, h);
     // View rotation: everything below is drawn in world-aligned screen coordinates, rotated about the centre.
@@ -146,13 +138,15 @@ export class RaceCanvas2D {
     const yStart = Math.floor((camY - half) / gridStep) * gridStep;
     const yEnd = camY + half;
     ctx.beginPath();
+    // Without view rotation, snap the 1 px grid to device pixels (rotated lines cannot be aligned).
+    const crisp = rot === 0;
     for (let gx = xStart; gx <= xEnd; gx += gridStep) {
-      const sx = toSx(gx);
+      const sx = crisp ? snap(toSx(gx), dpr) : toSx(gx);
       ctx.moveTo(sx, h / 2 - half * s);
       ctx.lineTo(sx, h / 2 + half * s);
     }
     for (let gy = yStart; gy <= yEnd; gy += gridStep) {
-      const sy = toSy(gy);
+      const sy = crisp ? snap(toSy(gy), dpr) : toSy(gy);
       ctx.moveTo(w / 2 - half * s, sy);
       ctx.lineTo(w / 2 + half * s, sy);
     }
@@ -426,7 +420,7 @@ export class RaceCanvas2D {
         }
       } else if (item.kind.kind === 'Text') {
         const [wx, wy] = xform(item.kind.x, item.kind.y);
-        ctx.font = '11px monospace';
+        ctx.font = font('11px');
         ctx.fillText(item.kind.text, toSx(wx), toSy(wy));
       }
     }
@@ -479,7 +473,7 @@ export class RaceCanvas2D {
     ctx.restore();
 
     ctx.fillStyle = color;
-    ctx.font = '700 10px monospace';
+    ctx.font = font('600 10px');
     ctx.fillText(label, toSx(car.x) + len * 0.4, toSy(car.y) - wid * 0.7);
   }
 }

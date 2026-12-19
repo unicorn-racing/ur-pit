@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { TelemetryRun } from '../protocol/store';
+import { fitCanvas, font, SANS, snap } from '../render/hidpi';
 
 interface PlotsPanelProps {
   run: TelemetryRun;
@@ -59,17 +60,9 @@ export function PlotsPanel({ run, t, tick }: PlotsPanelProps) {
   useEffect(() => {
     const canvas = speedCanvasRef.current;
     if (!canvas || !series) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const w = canvas.clientWidth;
-    const h = canvas.clientHeight;
-    if (w === 0 || h === 0) return;
-    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
-      canvas.width = Math.round(w * dpr);
-      canvas.height = Math.round(h * dpr);
-    }
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const fit = fitCanvas(canvas);
+    if (!fit) return;
+    const { ctx, w, h, dpr } = fit;
     ctx.fillStyle = '#080d18';
     ctx.fillRect(0, 0, w, h);
 
@@ -80,7 +73,7 @@ export function PlotsPanel({ run, t, tick }: PlotsPanelProps) {
     ctx.strokeStyle = 'rgba(39, 51, 77, 0.5)';
     ctx.lineWidth = 1;
     for (let k = 1; k <= 3; k++) {
-      const y = (h - 22) * (k / 4);
+      const y = snap((h - 22) * (k / 4), dpr);
       ctx.beginPath();
       ctx.moveTo(0, y);
       ctx.lineTo(w, y);
@@ -141,7 +134,7 @@ export function PlotsPanel({ run, t, tick }: PlotsPanelProps) {
       ctx.stroke();
 
       ctx.fillStyle = '#8d9bb5';
-      ctx.font = '10px monospace';
+      ctx.font = font('10px');
       ctx.fillText(`0..${maxSpd} m/s`, 6, 12);
       ctx.fillStyle = '#3ee0ff';
       ctx.fillText('speed', w - 135, 12);
@@ -178,7 +171,7 @@ export function PlotsPanel({ run, t, tick }: PlotsPanelProps) {
     }
 
     if (cursorRel !== null) {
-      const cx = cursorRel * w;
+      const cx = snap(cursorRel * w, dpr);
       ctx.strokeStyle = 'rgba(255,255,255,0.45)';
       ctx.beginPath();
       ctx.moveTo(cx, 0);
@@ -191,17 +184,9 @@ export function PlotsPanel({ run, t, tick }: PlotsPanelProps) {
   useEffect(() => {
     const canvas = ggCanvasRef.current;
     if (!canvas || !series) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const w = canvas.clientWidth;
-    const h = canvas.clientHeight;
-    if (w === 0 || h === 0) return;
-    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
-      canvas.width = Math.round(w * dpr);
-      canvas.height = Math.round(h * dpr);
-    }
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const fit = fitCanvas(canvas);
+    if (!fit) return;
+    const { ctx, w, h, dpr } = fit;
     ctx.fillStyle = '#080d18';
     ctx.fillRect(0, 0, w, h);
 
@@ -218,10 +203,10 @@ export function PlotsPanel({ run, t, tick }: PlotsPanelProps) {
       ctx.stroke();
     }
     ctx.beginPath();
-    ctx.moveTo(cx - rad, cy);
-    ctx.lineTo(cx + rad, cy);
-    ctx.moveTo(cx, cy - rad);
-    ctx.lineTo(cx, cy + rad);
+    ctx.moveTo(cx - rad, snap(cy, dpr));
+    ctx.lineTo(cx + rad, snap(cy, dpr));
+    ctx.moveTo(snap(cx, dpr), cy - rad);
+    ctx.lineTo(snap(cx, dpr), cy + rad);
     ctx.stroke();
 
     const trail = series.windowFrames(t - 4.0, t);
@@ -242,7 +227,7 @@ export function PlotsPanel({ run, t, tick }: PlotsPanelProps) {
       ctx.fill();
     }
     ctx.fillStyle = '#8d9bb5';
-    ctx.font = '10px monospace';
+    ctx.font = font('10px');
     ctx.fillText('1.0g', cx + rad - 22, cy - 4);
     ctx.fillText('G-G', 6, 12);
   }, [series, car, t, tick]);
@@ -251,23 +236,15 @@ export function PlotsPanel({ run, t, tick }: PlotsPanelProps) {
   useEffect(() => {
     const canvas = metricsCanvasRef.current;
     if (!canvas || !series) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const w = canvas.clientWidth;
-    const h = canvas.clientHeight;
-    if (w === 0 || h === 0) return;
-    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
-      canvas.width = Math.round(w * dpr);
-      canvas.height = Math.round(h * dpr);
-    }
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const fit = fitCanvas(canvas);
+    if (!fit) return;
+    const { ctx, w, h, dpr } = fit;
     ctx.fillStyle = '#080d18';
     ctx.fillRect(0, 0, w, h);
 
     if (activeMetricList.length === 0) {
       ctx.fillStyle = '#5d6b85';
-      ctx.font = '12px sans-serif';
+      ctx.font = font('12px', SANS);
       ctx.fillText('No Msg::Metrics channels received in this stream', 12, h / 2);
       return;
     }
@@ -305,12 +282,12 @@ export function PlotsPanel({ run, t, tick }: PlotsPanelProps) {
 
       const lastVal = ds.pts.at(-1)?.[1];
       ctx.fillStyle = ds.color;
-      ctx.font = '10px monospace';
+      ctx.font = font('10px');
       ctx.fillText(`${ds.name}:${lastVal !== undefined ? lastVal.toFixed(2) : '--'}`, 6 + idx * 105, 12);
     });
 
     if (cursorRel !== null) {
-      const cx = cursorRel * w;
+      const cx = snap(cursorRel * w, dpr);
       ctx.strokeStyle = 'rgba(255,255,255,0.45)';
       ctx.beginPath();
       ctx.moveTo(cx, 0);
