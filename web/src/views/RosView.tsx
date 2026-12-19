@@ -1,3 +1,4 @@
+import { fitCanvas, font, snap } from '../render/hidpi';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 /** One topic of GET /api/ros/graph. */
@@ -354,13 +355,9 @@ function PlotPanel(props: { token: string; series: PlotSeries[]; setSeries: (f: 
       raf = requestAnimationFrame(draw);
       const c = canvas.current;
       if (!c) return;
-      const w = c.clientWidth, h = c.clientHeight;
-      if (c.width !== w || c.height !== h) {
-        c.width = w;
-        c.height = h;
-      }
-      const g = c.getContext('2d');
-      if (!g) return;
+      const fit = fitCanvas(c);
+      if (!fit) return;
+      const { ctx: g, w, h, dpr } = fit;
       g.fillStyle = '#060911';
       g.fillRect(0, 0, w, h);
       let tMax = 0, vMin = Infinity, vMax = -Infinity;
@@ -375,10 +372,11 @@ function PlotPanel(props: { token: string; series: PlotSeries[]; setSeries: (f: 
       const Y = (v: number) => h - 22 - ((v - vMin) / (vMax - vMin)) * (h - 32);
       g.strokeStyle = 'rgba(39,51,77,0.6)';
       g.fillStyle = 'rgba(200,211,245,0.7)';
-      g.font = '11px monospace';
+      g.font = font('11px');
       for (let k = 0; k <= 4; k++) {
         const v = vMin + ((vMax - vMin) * k) / 4;
-        g.beginPath(); g.moveTo(50, Y(v)); g.lineTo(w - 10, Y(v)); g.stroke();
+        const gy = snap(Y(v), dpr);
+        g.beginPath(); g.moveTo(50, gy); g.lineTo(w - 10, gy); g.stroke();
         g.fillText(v.toPrecision(3), 2, Y(v) + 4);
       }
       g.fillText(`-${win} s`, 50, h - 6);
